@@ -1,0 +1,1406 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM Playground | AI Chat</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --bg: #0b0d12;
+    --sidebar: #10131b;
+    --panel: #151923;
+    --panel2: #1c2230;
+    --border: #292f3d;
+    --text: #edf0f7;
+    --muted: #929bad;
+    --accent: #8b7cff;
+    --accent2: #6554e8;
+    --green: #38c995;
+    --red: #ff6b78;
+    --user: #242b3a;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+}
+
+button, input, textarea, select { font: inherit; }
+
+button { cursor: pointer; }
+
+.app {
+    display: flex;
+    height: 100vh;
+}
+
+/* SIDEBAR */
+
+.sidebar {
+    width: 270px;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 18px 14px;
+    flex-shrink: 0;
+    transition: .25s;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 5px 7px 24px;
+}
+
+.brand-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg,#9b8cff,#5746d9);
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.brand h2 {
+    font-family: Inter, sans-serif;
+    font-size: 17px;
+    margin: 0;
+}
+
+.brand small {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.new-chat {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: var(--panel);
+    color: var(--text);
+    text-align: left;
+    margin-bottom: 25px;
+}
+
+.new-chat:hover, .side-btn:hover {
+    background: var(--panel2);
+}
+
+.section-label {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 0 8px 10px;
+}
+
+.history-list {
+    flex: 1;
+    overflow-y: auto;
+}
+
+.history-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px;
+    border-radius: 9px;
+    font-size: 13px;
+    color: #c1c8d6;
+    cursor: pointer;
+    margin-bottom: 3px;
+}
+
+.history-item:hover, .history-item.active {
+    background: var(--panel2);
+    color: white;
+}
+
+.history-title {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    flex: 1;
+}
+
+.side-footer {
+    border-top: 1px solid var(--border);
+    padding-top: 13px;
+}
+
+.side-btn {
+    width: 100%;
+    background: transparent;
+    color: #bdc4d1;
+    border: 0;
+    border-radius: 8px;
+    text-align: left;
+    padding: 11px 9px;
+    font-size: 13px;
+}
+
+/* MAIN */
+
+.main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.topbar {
+    height: 67px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    gap: 12px;
+}
+
+.top-left, .top-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.topbar h3 {
+    font-family: Inter, sans-serif;
+    font-size: 14px;
+    margin: 0;
+}
+
+.status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.dot {
+    height: 8px;
+    width: 8px;
+    border-radius: 50%;
+    background: var(--green);
+}
+
+.dot.offline { background: var(--red); }
+
+.icon-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 11px;
+    border-radius: 9px;
+}
+
+.icon-btn:hover { background: var(--panel2); }
+
+.mobile-menu { display: none; }
+
+/* CHAT */
+
+.chat-area {
+    flex: 1;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+    padding: 35px 20px 20px;
+}
+
+.chat-inner {
+    max-width: 850px;
+    margin: auto;
+}
+
+.welcome {
+    min-height: 55vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+}
+
+.welcome-icon {
+    width: 65px;
+    height: 65px;
+    display: grid;
+    place-items: center;
+    border-radius: 21px;
+    font-size: 29px;
+    background: linear-gradient(135deg,#30275e,#211c3c);
+    border: 1px solid #51448c;
+    margin-bottom: 20px;
+}
+
+.welcome h1 {
+    font-family: Inter, sans-serif;
+    font-size: clamp(26px,4vw,37px);
+    margin: 0 0 12px;
+}
+
+.welcome p {
+    color: var(--muted);
+    max-width: 450px;
+    line-height: 1.7;
+    font-size: 14px;
+}
+
+.suggestions {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 10px;
+    width: min(100%,550px);
+    margin-top: 25px;
+}
+
+.suggestion {
+    text-align: left;
+    padding: 14px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    border-radius: 12px;
+    color: var(--text);
+    font-size: 13px;
+}
+
+.suggestion:hover {
+    border-color: var(--accent);
+    background: var(--panel2);
+}
+
+.message {
+    display: flex;
+    gap: 13px;
+    margin: 24px 0;
+    align-items: flex-start;
+}
+
+.avatar {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    background: var(--panel2);
+}
+
+.message.user .avatar {
+    background: #38315e;
+}
+
+.message-body {
+    min-width: 0;
+    flex: 1;
+    line-height: 1.75;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.message.user .message-body {
+    background: var(--user);
+    padding: 12px 15px;
+    border-radius: 5px 14px 14px 14px;
+}
+
+.message.assistant .message-body {
+    padding: 3px 0;
+}
+
+.message-label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 7px;
+}
+
+.message-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.message-actions button {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 5px 9px;
+    border-radius: 7px;
+    font-size: 11px;
+}
+
+.message-actions button:hover { color: white; }
+
+pre {
+    white-space: pre-wrap;
+    overflow-x: auto;
+    background: #090c12;
+    padding: 13px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+}
+
+.sources {
+    margin-top: 14px;
+    padding: 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.sources a {
+    display: block;
+    color: #a99fff;
+    font-size: 12px;
+    margin: 8px 0;
+    word-break: break-all;
+}
+
+.typing {
+    color: var(--muted);
+    font-size: 12px;
+    animation: pulse 1.2s infinite;
+}
+
+@keyframes pulse { 50% { opacity: .35; } }
+
+/* COMPOSER */
+
+.composer-wrap {
+    padding: 12px 20px 18px;
+}
+
+.composer {
+    max-width: 850px;
+    margin: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    padding: 12px 14px;
+    transition: .2s;
+}
+
+.composer:focus-within {
+    border-color: #7567d8;
+    box-shadow: 0 0 0 3px #7567d81c;
+}
+
+#message {
+    width: 100%;
+    min-height: 48px;
+    max-height: 160px;
+    resize: none;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: white;
+    padding: 5px;
+    font-size: 14px;
+}
+
+#message::placeholder { color: #747e91; }
+
+.composer-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.control {
+    background: #202635;
+    color: #cbd1de;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-size: 11px;
+    outline: none;
+    max-width: 170px;
+}
+
+.send-btn {
+    background: var(--accent2);
+    border: 0;
+    border-radius: 10px;
+    color: white;
+    padding: 10px 17px;
+    font-weight: 600;
+}
+
+.send-btn:hover { background: #7867f2; }
+.send-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.disclaimer {
+    max-width: 850px;
+    margin: 9px auto 0;
+    text-align: center;
+    color: #70798b;
+    font-size: 10px;
+}
+
+/* SETTINGS MODAL */
+
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: #000a;
+    display: none;
+    place-items: center;
+    z-index: 10;
+    padding: 15px;
+}
+
+.modal {
+    width: min(100%,470px);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    padding: 23px;
+}
+
+.modal h2 { margin-top: 0; font-size: 19px; }
+
+.field { margin: 16px 0; }
+
+.field label {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 7px;
+}
+
+.field input {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--bg);
+    color: white;
+    outline: none;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+    margin-top: 22px;
+}
+
+.primary-btn, .secondary-btn {
+    padding: 10px 15px;
+    border-radius: 9px;
+    border: 0;
+}
+
+.primary-btn { background: var(--accent2); color: white; }
+.secondary-btn { background: var(--panel2); color: white; }
+
+.toast {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    background: #242b3a;
+    border: 1px solid var(--border);
+    padding: 12px 17px;
+    border-radius: 10px;
+    font-size: 12px;
+    display: none;
+    z-index: 20;
+}
+
+@media(max-width:750px) {
+    .sidebar {
+        position: fixed;
+        z-index: 5;
+        height: 100%;
+        left: -280px;
+    }
+
+    .sidebar.open { left: 0; }
+
+    .mobile-menu { display: block; }
+
+    .topbar { padding: 0 13px; }
+
+    .chat-area { padding: 20px 13px; }
+
+    .composer-wrap { padding: 10px 12px; }
+
+    .suggestions { grid-template-columns: 1fr; }
+
+    .topbar h3 { font-size: 12px; }
+
+    .status { font-size: 10px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">✦</div>
+            <div>
+                <h2>LLM Playground</h2>
+                <small>Local AI workspace</small>
+            </div>
+        </div>
+
+        <button class="new-chat" onclick="newChat()">＋ &nbsp; New chat</button>
+
+        <div class="section-label">Recent conversations</div>
+        <div class="history-list" id="historyList"></div>
+
+        <div class="side-footer">
+            <button class="side-btn" onclick="openSettings()">⚙ &nbsp; API Settings</button>
+            <button class="side-btn" onclick="clearHistory()">♧ &nbsp; Clear all history</button>
+        </div>
+
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+
+        <header class="topbar">
+
+            <div class="top-left">
+                <button class="icon-btn mobile-menu" onclick="toggleSidebar()">☰</button>
+                <h3>AI Chat</h3>
+            </div>
+
+            <div class="top-right">
+                <div class="status">
+                    <span class="dot" id="statusDot"></span>
+                    <span id="statusText">Checking server...</span>
+                </div>
+                <button class="icon-btn" onclick="openSettings()">⚙</button>
+            </div>
+
+        </header>
+
+        <section class="chat-area" id="chatArea">
+            <div class="chat-inner" id="chatInner">
+
+                <div class="welcome" id="welcome">
+
+                    <div class="welcome-icon">✦</div>
+
+                    <h1>What can I help you with?</h1>
+
+                    <p>
+                        Experiment with local LLMs, streaming responses,
+                        model selection, tool calling and web search.
+                    </p>
+
+                    <div class="suggestions">
+
+                        <button class="suggestion"
+                        onclick="useSuggestion('Explain JavaScript promises with examples')">
+                            💻 Explain JavaScript promises
+                        </button>
+
+                        <button class="suggestion"
+                        onclick="useSuggestion('Explain how RAG works in simple words')">
+                            🧠 Explain RAG architecture
+                        </button>
+
+                        <button class="suggestion"
+                        onclick="useSuggestion('Search the latest developments in artificial intelligence')">
+                            🌐 Search latest AI developments
+                        </button>
+
+                        <button class="suggestion"
+                        onclick="useSuggestion('Create a 5-question JavaScript quiz')">
+                            📝 Generate a JavaScript quiz
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- COMPOSER -->
+        <footer class="composer-wrap">
+
+            <div class="composer">
+
+                <textarea
+                    id="message"
+                    placeholder="Message your AI..."
+                    rows="1"
+                    onkeydown="handleKey(event)"
+                ></textarea>
+
+                <div class="composer-bottom">
+
+                    <div class="controls">
+
+                        <select class="control" id="mode">
+                            <option value="stream">⚡ Streaming chat</option>
+                            <option value="abstraction">🔌 LLM abstraction</option>
+                            <option value="agent">🌐 AI agent + web search</option>
+                        </select>
+
+                        <select class="control" id="task">
+                            <option value="default">Default model</option>
+                            <option value="simple">Fast · Gemma</option>
+                            <option value="complex">Smart · Qwen</option>
+                        </select>
+
+                    </div>
+
+                    <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                        Send ↑
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="disclaimer">
+                Local Ollama models · Responses may take time · Verify important information
+            </div>
+
+        </footer>
+
+    </main>
+
+</div>
+
+<!-- SETTINGS -->
+<div class="modal-backdrop" id="settingsModal">
+
+    <div class="modal">
+
+        <h2>API Settings</h2>
+
+        <p style="color:var(--muted);font-size:12px;line-height:1.6">
+            Configure your local Express backend and API authentication.
+        </p>
+
+        <div class="field">
+            <label>Backend URL</label>
+            <input id="apiBase" value="http://localhost:5000">
+        </div>
+
+        <div class="field">
+            <label>API Key</label>
+            <input id="apiKey" type="password"
+            value="my_secret_app_key_123">
+        </div>
+
+        <div class="field">
+            <label>Ollama URL (connection check)</label>
+            <input id="ollamaBase" value="http://localhost:11434">
+        </div>
+
+        <p style="font-size:11px;color:var(--muted);line-height:1.6">
+            Demo warning: this page sends the API key from your browser.
+            Do not deploy it publicly with a private key. Use backend-managed
+            authentication for production.
+        </p>
+
+        <div class="modal-actions">
+            <button class="secondary-btn" onclick="closeSettings()">Cancel</button>
+            <button class="primary-btn" onclick="saveSettings()">Save settings</button>
+        </div>
+
+    </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================
+   CONFIGURATION
+===================================== */
+
+const DEFAULTS = {
+    apiBase: "http://localhost:5000",
+    apiKey: "my_secret_app_key_123",
+    ollamaBase: "http://localhost:11434"
+};
+
+let settings = {
+    ...DEFAULTS,
+    ...JSON.parse(localStorage.getItem("llmSettings") || "{}")
+};
+
+let conversations = JSON.parse(
+    localStorage.getItem("llmConversations") || "[]"
+);
+
+let currentConversationId = null;
+let isGenerating = false;
+let abortController = null;
+
+const chatInner = document.getElementById("chatInner");
+const chatArea = document.getElementById("chatArea");
+const messageInput = document.getElementById("message");
+const sendBtn = document.getElementById("sendBtn");
+
+/* =====================================
+   SETTINGS
+===================================== */
+
+function openSettings() {
+    document.getElementById("apiBase").value = settings.apiBase;
+    document.getElementById("apiKey").value = settings.apiKey;
+    document.getElementById("ollamaBase").value = settings.ollamaBase;
+
+    document.getElementById("settingsModal").style.display = "grid";
+}
+
+function closeSettings() {
+    document.getElementById("settingsModal").style.display = "none";
+}
+
+function saveSettings() {
+    settings = {
+        apiBase: document.getElementById("apiBase").value.trim().replace(/\/+$/, ""),
+        apiKey: document.getElementById("apiKey").value.trim(),
+        ollamaBase: document.getElementById("ollamaBase").value.trim().replace(/\/+$/, "")
+    };
+
+    localStorage.setItem("llmSettings", JSON.stringify(settings));
+
+    closeSettings();
+    checkConnection();
+    showToast("Settings saved");
+}
+
+function headers() {
+    return {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${settings.apiKey}`
+    };
+}
+
+async function readErrorMessage(response) {
+    const raw = await response.text();
+
+    try {
+        const data = JSON.parse(raw);
+        return data.error || data.hint || raw;
+    } catch {
+        return raw || `Request failed with status ${response.status}`;
+    }
+}
+
+/* =====================================
+   CONNECTION STATUS
+===================================== */
+
+async function checkConnection() {
+    const dot = document.getElementById("statusDot");
+    const text = document.getElementById("statusText");
+
+    try {
+        const response = await fetch(
+            `${settings.ollamaBase}/api/tags`
+        );
+
+        if (!response.ok) throw new Error("Connection failed");
+
+        dot.classList.remove("offline");
+        text.textContent = "Ollama connected";
+
+    } catch {
+        dot.classList.add("offline");
+        text.textContent = "Ollama offline";
+    }
+}
+
+/* =====================================
+   CONVERSATION MANAGEMENT
+===================================== */
+
+function createConversation() {
+    const conversation = {
+        id: Date.now().toString(),
+        title: "New conversation",
+        messages: [],
+        updatedAt: new Date().toISOString()
+    };
+
+    conversations.unshift(conversation);
+    currentConversationId = conversation.id;
+
+    saveConversations();
+    renderHistory();
+
+    return conversation;
+}
+
+function getCurrentConversation() {
+    return conversations.find(
+        item => item.id === currentConversationId
+    );
+}
+
+function newChat() {
+    if (isGenerating) {
+        showToast("Stop the current response first");
+        return;
+    }
+
+    currentConversationId = null;
+    chatInner.innerHTML = "";
+    showWelcome();
+    renderHistory();
+
+    document.getElementById("sidebar").classList.remove("open");
+}
+
+function showWelcome() {
+    chatInner.innerHTML = `
+        <div class="welcome" id="welcome">
+            <div class="welcome-icon">✦</div>
+            <h1>What can I help you with?</h1>
+            <p>Experiment with local LLMs, streaming responses,
+            model selection, tool calling and web search.</p>
+            <div class="suggestions">
+                <button class="suggestion" onclick="useSuggestion('Explain JavaScript promises with examples')">💻 Explain JavaScript promises</button>
+                <button class="suggestion" onclick="useSuggestion('Explain RAG architecture')">🧠 Explain RAG</button>
+                <button class="suggestion" onclick="useSuggestion('Search the latest AI developments')">🌐 Search latest AI news</button>
+                <button class="suggestion" onclick="useSuggestion('Create a JavaScript quiz')">📝 Generate a quiz</button>
+            </div>
+        </div>
+    `;
+}
+
+function saveConversations() {
+    localStorage.setItem(
+        "llmConversations",
+        JSON.stringify(conversations)
+    );
+}
+
+function renderHistory() {
+    const list = document.getElementById("historyList");
+
+    list.innerHTML = "";
+
+    conversations.forEach(conversation => {
+        const item = document.createElement("div");
+
+        item.className =
+            "history-item" +
+            (conversation.id === currentConversationId ? " active" : "");
+
+        item.innerHTML = `
+            <span>◷</span>
+            <span class="history-title"></span>
+        `;
+
+        item.querySelector(".history-title").textContent =
+            conversation.title;
+
+        item.onclick = () => loadConversation(conversation.id);
+
+        list.appendChild(item);
+    });
+}
+
+function loadConversation(id) {
+    if (isGenerating) return;
+
+    currentConversationId = id;
+
+    const conversation = getCurrentConversation();
+
+    chatInner.innerHTML = "";
+
+    if (conversation) {
+        conversation.messages.forEach(msg => {
+            addMessageToUI(msg.role, msg.content, false);
+        });
+    }
+
+    renderHistory();
+    document.getElementById("sidebar").classList.remove("open");
+}
+
+function clearHistory() {
+    if (!confirm("Delete all browser-saved conversations?")) return;
+
+    conversations = [];
+    currentConversationId = null;
+
+    saveConversations();
+    renderHistory();
+    newChat();
+}
+
+/* =====================================
+   MESSAGE UI
+===================================== */
+
+function addMessageToUI(role, content, scroll = true) {
+    document.getElementById("welcome")?.remove();
+
+    const wrapper = document.createElement("div");
+    wrapper.className = `message ${role}`;
+
+    const avatar = document.createElement("div");
+    avatar.className = "avatar";
+    avatar.textContent = role === "user" ? "Y" : "✦";
+
+    const body = document.createElement("div");
+    body.className = "message-body";
+
+    const label = document.createElement("div");
+    label.className = "message-label";
+    label.textContent = role === "user" ? "You" : "Assistant";
+
+    const contentElement = document.createElement("div");
+    contentElement.className = "message-content";
+    contentElement.textContent = content;
+
+    body.append(label, contentElement);
+
+    if (role === "assistant") {
+        const actions = document.createElement("div");
+        actions.className = "message-actions";
+
+        const copy = document.createElement("button");
+        copy.textContent = "Copy";
+        copy.onclick = () => copyText(contentElement.textContent);
+
+        actions.appendChild(copy);
+        body.appendChild(actions);
+    }
+
+    wrapper.append(avatar, body);
+    chatInner.appendChild(wrapper);
+
+    if (scroll) scrollToBottom();
+
+    return contentElement;
+}
+
+function addSources(element, sources) {
+    if (!Array.isArray(sources) || !sources.length) return;
+
+    const container = document.createElement("div");
+    container.className = "sources";
+
+    const title = document.createElement("strong");
+    title.textContent = "Sources";
+    title.style.fontSize = "12px";
+
+    container.appendChild(title);
+
+    sources.forEach(source => {
+        const url = typeof source === "string"
+            ? source
+            : source.url;
+
+        const name = typeof source === "string"
+            ? source
+            : source.title || source.url;
+
+        if (!url) return;
+
+        try {
+            const parsed = new URL(url);
+            if (!["http:", "https:"].includes(parsed.protocol)) return;
+
+            const link = document.createElement("a");
+            link.href = parsed.href;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = name;
+            container.appendChild(link);
+        } catch {}
+    });
+
+    element.appendChild(container);
+}
+
+function scrollToBottom() {
+    chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function copyText(text) {
+    navigator.clipboard.writeText(text)
+        .then(() => showToast("Copied to clipboard"))
+        .catch(() => showToast("Could not copy text"));
+}
+
+/* =====================================
+   MESSAGE STORAGE
+===================================== */
+
+function saveMessage(role, content) {
+    const conversation = getCurrentConversation();
+    if (!conversation) return;
+
+    conversation.messages.push({ role, content });
+    conversation.updatedAt = new Date().toISOString();
+
+    if (role === "user" && conversation.messages.length === 1) {
+        conversation.title = content.slice(0, 35) +
+            (content.length > 35 ? "..." : "");
+    }
+
+    saveConversations();
+    renderHistory();
+}
+
+/* =====================================
+   INPUT
+===================================== */
+
+function useSuggestion(text) {
+    messageInput.value = text;
+    sendMessage();
+}
+
+function handleKey(event) {
+    if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage();
+    }
+}
+
+/* =====================================
+   MAIN SEND FUNCTION
+===================================== */
+
+async function sendMessage() {
+    const message = messageInput.value.trim();
+
+    if (!message || isGenerating) return;
+
+    if (!settings.apiKey) {
+        showToast("Add your API key in settings");
+        openSettings();
+        return;
+    }
+
+    if (!currentConversationId) createConversation();
+
+    const mode = document.getElementById("mode").value;
+    const task = document.getElementById("task").value;
+
+    messageInput.value = "";
+
+    addMessageToUI("user", message);
+    saveMessage("user", message);
+
+    isGenerating = true;
+    sendBtn.textContent = "Stop ■";
+    sendBtn.onclick = stopGeneration;
+
+    abortController = new AbortController();
+
+    const assistantElement = addMessageToUI(
+        "assistant",
+        "Thinking...",
+        true
+    );
+
+    try {
+        let result;
+
+        if (mode === "stream") {
+            result = await streamChat(message, assistantElement);
+        }
+
+        if (mode === "abstraction") {
+            result = await abstractionChat(
+                message,
+                task,
+                assistantElement
+            );
+        }
+
+        if (mode === "agent") {
+            result = await agentChat(message, assistantElement);
+        }
+
+        if (result?.content) {
+            assistantElement.textContent = result.content;
+        }
+
+        if (result?.sources) {
+            addSources(assistantElement, result.sources);
+        }
+
+        const finalText = assistantElement.textContent;
+
+        if (finalText && finalText !== "Thinking...") {
+            saveMessage("assistant", finalText);
+        }
+
+    } catch (error) {
+        if (error.name === "AbortError") {
+            assistantElement.textContent += "\n[Generation stopped]";
+        } else {
+            assistantElement.textContent =
+                "Error: " + error.message;
+
+            showToast(error.message);
+        }
+
+    } finally {
+        isGenerating = false;
+        abortController = null;
+        sendBtn.textContent = "Send ↑";
+        sendBtn.onclick = sendMessage;
+        sendBtn.disabled = false;
+        scrollToBottom();
+    }
+}
+
+/* =====================================
+   STREAMING CHAT
+   Existing endpoint:
+   POST /api/chat/stream
+===================================== */
+
+async function streamChat(message, output) {
+    const response = await fetch(
+        `${settings.apiBase}/api/chat/stream`,
+        {
+            method: "POST",
+            headers: headers(),
+            body: JSON.stringify({ message }),
+            signal: abortController.signal
+        }
+    );
+
+    if (!response.ok) {
+        throw new Error(await readErrorMessage(response));
+    }
+
+    output.textContent = "";
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+
+    let buffer = "";
+
+    while (true) {
+        const { value, done } = await reader.read();
+
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+
+        const events = buffer.split("\n\n");
+        buffer = events.pop() || "";
+
+        for (const event of events) {
+            const lines = event.split("\n");
+
+            const eventType = lines
+                .find(line => line.startsWith("event:"))
+                ?.slice(6).trim();
+
+            const dataLine = lines
+                .find(line => line.startsWith("data:"));
+
+            if (!dataLine) continue;
+
+            const raw = dataLine.slice(5).trim();
+
+            let data;
+
+            try {
+                data = JSON.parse(raw);
+            } catch {
+                continue;
+            }
+
+            if (eventType === "token") {
+                output.textContent += data.token || "";
+                scrollToBottom();
+            }
+
+            if (eventType === "error") {
+                throw new Error(data.error || "Streaming error");
+            }
+        }
+    }
+
+    return { content: output.textContent };
+}
+
+/* =====================================
+   LLM ABSTRACTION
+   POST /api/llm/chat
+===================================== */
+
+async function abstractionChat(message, task, output) {
+    output.textContent = "Generating response...";
+
+    const response = await fetch(
+        `${settings.apiBase}/api/llm/chat`,
+        {
+            method: "POST",
+            headers: headers(),
+            body: JSON.stringify({
+                prompt: message,
+                task
+            }),
+            signal: abortController.signal
+        }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.error || "LLM request failed");
+    }
+
+    const result = data.data || data;
+
+    const content =
+        result.content ||
+        result.answer ||
+        result.response ||
+        JSON.stringify(result, null, 2);
+
+    output.textContent = content;
+
+    return {
+        content,
+        sources: result.sources
+    };
+}
+
+/* =====================================
+   AI AGENT + WEB SEARCH
+   POST /api/agent
+===================================== */
+
+async function agentChat(message, output) {
+    output.textContent = "Agent is thinking and checking available tools...";
+
+    const response = await fetch(
+        `${settings.apiBase}/api/agent`,
+        {
+            method: "POST",
+            headers: headers(),
+            body: JSON.stringify({
+                prompt: message
+            }),
+            signal: abortController.signal
+        }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.error || "Agent request failed");
+    }
+
+    const result = data.data || data;
+
+    const content =
+        result.answer ||
+        result.content ||
+        result.response ||
+        result.output ||
+        JSON.stringify(result, null, 2);
+
+    output.textContent = content;
+
+    return {
+        content,
+        sources: result.sources
+    };
+}
+
+/* =====================================
+   STOP GENERATION
+===================================== */
+
+function stopGeneration() {
+    if (abortController) {
+        abortController.abort();
+    }
+
+    sendBtn.textContent = "Stopping...";
+    sendBtn.disabled = true;
+}
+
+/* =====================================
+   UTILITIES
+===================================== */
+
+function toggleSidebar() {
+    document.getElementById("sidebar").classList.toggle("open");
+}
+
+function showToast(message) {
+    const toast = document.getElementById("toast");
+
+    toast.textContent = message;
+    toast.style.display = "block";
+
+    clearTimeout(window.toastTimer);
+
+    window.toastTimer = setTimeout(() => {
+        toast.style.display = "none";
+    }, 2800);
+}
+
+/* =====================================
+   INITIALIZATION
+===================================== */
+
+function initialize() {
+    renderHistory();
+    checkConnection();
+
+    document.getElementById("apiBase").value = settings.apiBase;
+    document.getElementById("apiKey").value = settings.apiKey;
+    document.getElementById("ollamaBase").value = settings.ollamaBase;
+
+    messageInput.addEventListener("input", () => {
+        messageInput.style.height = "auto";
+        messageInput.style.height =
+            Math.min(messageInput.scrollHeight, 160) + "px";
+    });
+}
+
+initialize();
+</script>
+
+</body>
+</html>
